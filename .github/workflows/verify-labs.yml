@@ -1,0 +1,150 @@
+name: Check Laravel labs and capture pages
+on:
+  push:
+    branches: [test-lpr]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lpr_aldazharov
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, curl, fileinfo
+          tools: composer:v2
+          coverage: none
+      - name: Prepare screenshot tools
+        run: |
+          python3 -m pip install --user playwright
+          python3 -m playwright install --with-deps chromium
+          mkdir -p evidence
+      - name: Check LPR 18
+        run: |
+          git worktree add --detach /tmp/lpr18 f5fe975f14f0fb1a60cf9fb54a283692e1af5fba
+          cd /tmp/lpr18
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          sed -i 's/^LAB_CODE=.*/LAB_CODE=U5-WGTH/' .env
+          php artisan key:generate
+          php artisan about > "$GITHUB_WORKSPACE/evidence/lpr18-about.txt"
+          php artisan route:list > "$GITHUB_WORKSPACE/evidence/lpr18-routes.txt"
+          php artisan serve --host=127.0.0.1 --port=8101 >/tmp/lpr18-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8101/catalog >/dev/null && break; sleep 1; done
+          python3 - <<'PY'
+          import os
+          from playwright.sync_api import sync_playwright
+          base = 'http://127.0.0.1:8101'
+          out = os.environ['GITHUB_WORKSPACE']+'/evidence/'
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={'width':1280,'height':900})
+              for name, path in [('catalog','/catalog'),('book','/catalog/2'),('author','/catalog/author/Лев%20Толстой')]:
+                  res=page.goto(base+path)
+                  assert res.status==200
+                  assert page.locator('footer').inner_text().find('U5-WGTH')>=0
+                  page.screenshot(path=out+'18-'+name+'.png',full_page=True)
+              page.goto(base+'/feedback')
+              page.locator('#name').fill('Диас')
+              page.locator('#message').fill('Проверка обратной связи')
+              page.get_by_role('button',name='Отправить').click()
+              page.get_by_role('status').wait_for()
+              page.screenshot(path=out+'18-feedback.png',full_page=True)
+              browser.close()
+          PY
+      - name: Install current app
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=root/' .env
+          sed -i 's/^LAB_CODE=.*/LAB_CODE=L4-GBDA/' .env
+          php artisan key:generate
+          php artisan migrate --force
+          php artisan db:seed --force
+          php artisan db:show > evidence/lpr19-db-show.txt
+          php artisan db:table books > evidence/lpr19-books.txt
+          php artisan route:list > evidence/lpr19-routes.txt
+      - name: Check LPR 19
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8101 >/tmp/lpr19-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8101/books >/dev/null && break; sleep 1; done
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          base='http://127.0.0.1:8101'
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={'width':1366,'height':900})
+              res=page.goto(base+'/books'); assert res.status==200
+              assert 'L4-GBDA' in page.locator('footer').inner_text()
+              page.screenshot(path='evidence/19-list.png',full_page=True)
+              page.goto(base+'/books/create')
+              page.get_by_role('button',name='Сохранить').click()
+              page.locator('.error').first.wait_for()
+              page.screenshot(path='evidence/19-errors.png',full_page=True)
+              page.locator('#author_id').select_option(index=1)
+              page.locator('#title').fill('Проверочная книга')
+              page.locator('#isbn').fill('9781234567890')
+              page.locator('#pages').fill('220')
+              page.locator('#published_at').fill('2024-01-01')
+              page.get_by_role('button',name='Сохранить').click()
+              page.get_by_role('status').wait_for()
+              page.screenshot(path='evidence/19-added.png',full_page=True)
+              page.goto(base+'/books?q=Проверочная')
+              page.get_by_role('link',name='Изменить').click()
+              page.locator('#pages').fill('333')
+              page.get_by_role('button',name='Сохранить').click()
+              page.get_by_role('status').wait_for()
+              page.screenshot(path='evidence/19-updated.png',full_page=True)
+              page.goto(base+'/books?q=Проверочная')
+              page.once('dialog', lambda dialog: dialog.accept())
+              page.get_by_role('button',name='Удалить').click()
+              page.get_by_role('status').wait_for()
+              page.screenshot(path='evidence/19-removed.png',full_page=True)
+              browser.close()
+          PY
+      - name: Check LPR 20 with exported Postman collection
+        run: |
+          sed -i 's/^LAB_CODE=.*/LAB_CODE=K9-SWAT/' .env
+          php artisan config:clear
+          php artisan route:list --path=api > evidence/lpr20-routes.txt
+          php artisan serve --host=127.0.0.1 --port=8101 >/tmp/lpr20-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8101/api/ping >/dev/null && break; sleep 1; done
+          npx --yes newman run postman/LPR20-Aldazharov.postman_collection.json -e postman/LPR20-Aldazharov.postman_environment.json --reporters cli,json --reporter-json-export evidence/lpr20-newman.json > evidence/lpr20-newman.txt
+          npx --yes newman run postman/LPR20-Aldazharov.postman_collection.json -e postman/LPR20-Aldazharov.postman_environment.json --reporters cli > evidence/lpr20-newman-repeat.txt
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={'width':1280,'height':900})
+              for name,path in [('ping','/api/ping'),('stats','/api/books-stats'),('404','/api/books/999999')]:
+                  page.goto('http://127.0.0.1:8101'+path)
+                  page.screenshot(path='evidence/20-'+name+'.png',full_page=True)
+              browser.close()
+          PY
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lpr-evidence
+          path: evidence/
+          retention-days: 7
