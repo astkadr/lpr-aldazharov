@@ -24,5 +24,7 @@ class DatabaseSeeder extends Seeder
                     $genres->random(2)->pluck('id')->all()
                 ));
         }
+
+        $this->call(ApiUserSeeder::class);
     }
 }

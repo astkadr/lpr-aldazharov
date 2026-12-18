@@ -1,0 +1,578 @@
+{
+  "info": {
+    "name": "LPR20 Aldazharov — Библиотека",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Формат A. Запускать по порядку на локальном Laravel. Перед запуском применить миграции и сидер."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "00 Ping",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/ping",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(true); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"pong\", () => pm.expect(body.data.message).to.eql(\"pong\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Вход и Bearer token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(true); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Токен\", () => pm.expect(body.data.token).to.be.a(\"string\"));",
+              "pm.environment.set(\"token\", body.data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Получить автора для теста",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/authors",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(true); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Автор существует\", () => pm.expect(body.data.length).to.be.above(0));",
+              "pm.environment.set(\"author_id\", body.data[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 Список с пагинацией",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books?per_page=2&sort=-pages",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(true); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Пагинация\", () => { pm.expect(body.meta.pagination.per_page).to.eql(2); pm.expect(body.data.length).to.be.at.most(2); });",
+              "pm.test(\"Сортировка по убыванию\", () => { if (body.data.length === 2) pm.expect(body.data[0].pages).to.be.at.least(body.data[1].pages); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Создать книгу",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"author_id\": {{author_id}},\n  \"title\": \"{{test_title}}\",\n  \"isbn\": \"{{test_isbn}}\",\n  \"pages\": 220,\n  \"published_at\": \"2024-04-18\",\n  \"is_available\": true,\n  \"description\": \"Тестовая книга Postman\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const suffix = Date.now().toString().slice(-8) + String(Math.floor(Math.random()*100)).padStart(2,\"0\");",
+              "pm.environment.set(\"test_title\", \"Тестовая книга \" + suffix);",
+              "pm.environment.set(\"test_isbn\", \"978\" + suffix);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(true); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"ID и Location\", () => { pm.expect(body.data.id).to.be.a(\"number\"); pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/books/\" + body.data.id); });",
+              "pm.test(\"Типы\", () => { pm.expect(body.data.pages).to.be.a(\"number\"); pm.expect(body.data.is_available).to.be.a(\"boolean\"); pm.expect(body.data.isbn).to.be.a(\"string\"); });",
+              "pm.environment.set(\"item_id\", body.data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Пустое тело",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(false); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Код в JSON\", () => pm.expect(body.error.code).to.eql(422));",
+              "pm.test(\"Ошибка title\", () => pm.expect(body.errors).to.have.property(\"title\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 Получить книгу",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books/{{item_id}}",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(true); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Совпадает ID\", () => pm.expect(body.data.id).to.eql(Number(pm.environment.get(\"item_id\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 PATCH только pages",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books/{{item_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pages\": 333\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(true); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Количество страниц изменилось\", () => pm.expect(body.data.pages).to.eql(333));",
+              "pm.test(\"Название сохранилось\", () => pm.expect(body.data.title).to.eql(pm.environment.get(\"test_title\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 PUT одно поле — ошибка",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books/{{item_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pages\": 444\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(false); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Код в JSON\", () => pm.expect(body.error.code).to.eql(422));",
+              "pm.test(\"Отсутствуют обязательные поля\", () => { pm.expect(body.errors).to.have.property(\"title\"); pm.expect(body.errors).to.have.property(\"isbn\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7 Удалить книгу",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books/{{item_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Тело пустое\", () => pm.expect(pm.response.text()).to.eql(\"\"));",
+              "pm.test(\"X-Lesson\", () => pm.expect(pm.response.headers.get(\"X-Lesson\")).to.eql(pm.environment.get(\"lesson\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8 Проверить удаление",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books/{{item_id}}",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(false); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Код в JSON\", () => pm.expect(body.error.code).to.eql(404));",
+              "pm.test(\"Нет ошибок полей\", () => pm.expect(body).not.to.have.property(\"errors\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9 Несуществующий метод",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 405\", () => pm.response.to.have.status(405));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(false); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Код в JSON\", () => pm.expect(body.error.code).to.eql(405));",
+              "pm.test(\"Нет ошибок полей\", () => pm.expect(body).not.to.have.property(\"errors\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Без токена",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(false); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Код в JSON\", () => pm.expect(body.error.code).to.eql(401));",
+              "pm.test(\"Нет ошибок полей\", () => pm.expect(body).not.to.have.property(\"errors\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Битый JSON",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(false); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Код в JSON\", () => pm.expect(body.error.code).to.eql(422));",
+              "pm.test(\"Ошибка полей\", () => pm.expect(body.errors).to.have.property(\"title\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Статистика max",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/books-stats",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат A и идентификаторы\", () => { pm.expect(body.success).to.eql(true); pm.expect(body.meta.student).to.eql(\"aldazharov\"); pm.expect(body.meta.lesson).to.eql(pm.environment.get(\"lesson\")); });",
+              "pm.test(\"X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"aldazharov\"));",
+              "pm.test(\"Статистика\", () => { pm.expect(body.data).to.have.property(\"max_pages\"); pm.expect(body.data.authors).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

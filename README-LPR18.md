@@ -40,9 +40,7 @@ php artisan serve --port=8101
 
 ## Код занятия
 
-Преподаватель пока не сообщил код. В `.env.example` установлено
-`LAB_CODE=NOT_ASSIGNED`. После первого запуска откройте именно `.env`
-и замените это значение на полученный код. Выполните:
+Код ЛПР 18: U5-WGTH. Откройте именно `.env` и установите `LAB_CODE=U5-WGTH`. Выполните:
 ```bat
 php artisan config:clear
 php artisan tinker --execute="echo config('lab.code');"

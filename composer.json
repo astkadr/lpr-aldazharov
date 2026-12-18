@@ -1,12 +1,13 @@
 {
     "name": "student/lpr-aldazharov",
-    "description": "ЛПР 18–19 — Библиотека",
+    "description": "ЛПР 18–20 — Библиотека",
     "type": "project",
     "require": {
         "php": "^8.3",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10",
-        "fakerphp/faker": "^1.23"
+        "fakerphp/faker": "^1.23",
+        "laravel/sanctum": "^4.0"
     },
     "autoload": {
         "psr-4": {
