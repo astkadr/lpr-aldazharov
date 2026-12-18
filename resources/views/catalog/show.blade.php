@@ -8,6 +8,7 @@
         <dt>Код</dt><dd><a href="{{ route('catalog.code', ['code' => $book['code']]) }}">{{ $book['code'] }}</a></dd>
         <dt>Название</dt><dd>{{ $book['title'] }}</dd>
         <dt>Автор</dt><dd><a href="{{ route('catalog.author', ['author' => $book['author']]) }}">{{ $book['author'] }}</a></dd>
+        <dt>Описание</dt><dd>{{ $book['description'] ?? '—' }}</dd>
         <dt>ISBN</dt><dd>{{ $book['isbn'] }}</dd>
         <dt>Количество страниц</dt><dd>{{ $book['pages'] }}</dd>
         <dt>Дата издания</dt><dd>{{ \Illuminate\Support\Carbon::parse($book['published_at'])->format('d.m.Y') }}</dd>

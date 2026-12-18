@@ -3,11 +3,9 @@ setlocal
 cd /d "%~dp0"
 where php >nul 2>nul || goto no_php
 if not exist ".env" copy ".env.example" ".env" >nul
-if not exist "vendor\autoload.php" (
-    where composer >nul 2>nul || goto no_composer
-    call composer install
-    if errorlevel 1 goto failed
-)
+where composer >nul 2>nul || goto no_composer
+call composer install
+if errorlevel 1 goto failed
 findstr /x /c:"APP_KEY=" ".env" >nul
 if not errorlevel 1 (
     php artisan key:generate
@@ -15,6 +13,9 @@ if not errorlevel 1 (
 )
 php artisan config:clear
 if errorlevel 1 goto failed
+php artisan migrate
+if errorlevel 1 goto failed
+echo If this is the first run, open a second OSPanel terminal and run php artisan db:seed once.
 echo Open http://127.0.0.1:8101 in your browser.
 php artisan serve --host=127.0.0.1 --port=8101
 if errorlevel 1 goto failed

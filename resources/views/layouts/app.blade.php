@@ -9,10 +9,11 @@
 <body>
     <header>
         <nav class="container nav">
-            <a class="brand" href="{{ route('catalog.index') }}">Библиотека</a>
+            <a class="brand" href="{{ route('books.index') }}">Библиотека</a>
             <div class="nav-links">
                 <a href="{{ route('catalog.index') }}" @class(['active' => request()->routeIs('catalog.index', 'catalog.show', 'catalog.code')])>Каталог</a>
-                <a href="{{ route('catalog.author') }}" @class(['active' => request()->routeIs('catalog.author')])>Авторы</a>
+                <a href="{{ route('books.index') }}" @class(['active' => request()->routeIs('books.*')])>Управление книгами</a>
+                <a href="{{ route('authors.index') }}" @class(['active' => request()->routeIs('authors.*')])>Авторы</a>
                 <a href="{{ route('catalog.stats') }}" @class(['active' => request()->routeIs('catalog.stats')])>Статистика</a>
                 <a href="{{ route('feedback.form') }}" @class(['active' => request()->routeIs('feedback.*')])>Обратная связь</a>
             </div>
